@@ -411,6 +411,8 @@ def check_rule(rule: dict, doc: ContractDocument, trace: Trace, lang: str = "th"
     max_steps = step_budget(len(doc.pages))
     if config.V8_CANDIDATES and rule.get("candidates"):  # room to read every candidate, then judge
         max_steps = min(16, max(max_steps, len(rule["candidates"]) + 4))
+    if config.V8_ENFORCE:  # room to answer the code's send-backs (an unanswered send-back at the last step is wasted)
+        max_steps += config.MAX_REJECTIONS
     vstate = {}
     if max_steps != config.MAX_STEPS:
         trace.event("step_budget", rule=rule["id"], pages=len(doc.pages), max_steps=max_steps)

@@ -84,6 +84,18 @@ def main():
     assert {r["library_type"] for r in rules} == {"Manufacturing", "Supply"}, "both types' rules applied"
     assert [r["id"] for r in rules] == [f"P-{i:02d}" for i in range(1, len(rules) + 1)], "ids renumbered"
 
+    # title decides when it names types; the model's list only when the title names none
+    from src.trace import Trace
+    ans = {"contract_type_text": "Supply agreement", "library_types": ["Supply", "Manufacturing"],
+           "subject": "s", "our_party": "a", "counterparty": "b"}
+    config._client = SimpleNamespace(models=FakeModels([("json", ans)]))
+    p1 = criteria._profile_v8(doc, Trace("t"), "th", "SUPPLY AGREEMENT", "Supply", "x", [])
+    assert p1.library_types == ["Supply"] and p1.type_source == "title", p1.library_types
+    ans2 = {**ans, "contract_type_text": "Liquidity maintenance agreement", "library_types": ["Maintenance", "Other"]}
+    config._client = SimpleNamespace(models=FakeModels([("json", ans2)]))
+    p2 = criteria._profile_v8(doc, Trace("t"), "th", "COMPLETION AND LIQUIDITY AGREEMENT", None, "x", [])
+    assert p2.library_types == ["Maintenance"] and p2.contract_type_text.startswith("Liquidity"), p2.library_types
+
     # ---- 2 topics + task note
     cap = next(r for r in rules if r["title"] == "Limitation of liability cap")
     assert cap["topic"].startswith("A cap on liability"), "CUAD topic definition attached"

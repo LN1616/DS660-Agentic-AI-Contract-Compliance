@@ -285,9 +285,10 @@ def _profile_v8(doc, trace, lang, title, by_title, opening, headings) -> "Contra
         config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json",
                                            response_schema=ProfileAnswerV8)), label="contract profile")
     ans = resp.parsed if isinstance(resp.parsed, ProfileAnswerV8) else ProfileAnswerV8.model_validate_json(resp.text)
-    # order: the title rule's type first (code decides, as before), then other title types, then the model's
+    # A title that names types decides them (code, as before; a mixed title gives each). The model's own list is
+    # used only when the title names no type, so a plain 'Supply Agreement' keeps exactly the Supply rules.
     lib_types = []
-    for t in ([by_title] if by_title else []) + named + list(ans.library_types):
+    for t in (([by_title] if by_title else []) + named if named else list(ans.library_types)):
         if t and t not in lib_types and (t != "Other" or not lib_types):
             lib_types.append(t)
     if len(lib_types) > 1 and "Other" in lib_types:
