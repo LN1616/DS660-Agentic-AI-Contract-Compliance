@@ -6,6 +6,7 @@
 One saved file per method / run / contract: outputs/final_eval/<method>/run<k>/<contract stem>.json
 holding the profile, the rules applied, the full report, time, cost and the code commit.
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -53,6 +54,15 @@ def contracts() -> list[tuple[str, str]]:
         elif s == "fresh":
             out += [("fresh", f) for f in fresh_set()]
     return out
+
+
+def result_path(folder: Path, fname: str) -> Path:
+    """One file per contract. Usually the first 60 characters of the name; when another contract already owns that
+    file (some CUAD names share their first 60 characters), a short hash of the full name is added."""
+    p = folder / f"{Path(fname).stem[:60]}.json"
+    if p.exists() and json.loads(p.read_text(encoding="utf-8")).get("contract") != fname:
+        p = folder / f"{Path(fname).stem[:50]}_{hashlib.sha1(fname.encode('utf-8')).hexdigest()[:8]}.json"
+    return p
 
 
 def long_path(fname: str) -> Path:
@@ -109,7 +119,7 @@ def run(method: str, runs: int = RUNS, only: int | None = None):
         config.TRACE_DIR = d / "traces"
         config.TRACE_DIR.mkdir(parents=True, exist_ok=True)
         for i, (set_id, f) in enumerate(items, 1):
-            dst = d / f"{Path(f).stem[:60]}.json"
+            dst = result_path(d, f)
             if dst.exists():
                 continue
             pdf = long_path(f)

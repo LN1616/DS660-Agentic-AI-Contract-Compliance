@@ -81,8 +81,8 @@ def main(check=False):
     for c in crows:
         done.setdefault((c["method"], c["set"], c["run"]), set()).add(c["contract"])
     complete = {f"{m}|{s}|run{k}": len(v) for (m, s, k), v in sorted(done.items())}
-    missing = {f"{m}|{s}|run{k}": n for (m, s), n in EXPECTED.items() for k in (1, 2, 3)
-               if len(done.get((m, s, k), ())) != n}
+    missing = {f"{m}|{s}|run{k}": f"{len(done.get((m, s, k), ()))}/{n}" for (m, s), n in EXPECTED.items()
+               for k in (1, 2, 3) if len(done.get((m, s, k), ())) != n}
     summary = {}
     for st in ("fresh", "dev", "long"):
         for m in sorted({c["method"] for c in crows if c["set"] == st}):
