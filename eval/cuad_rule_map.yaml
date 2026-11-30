@@ -1,0 +1,57 @@
+# Rule -> CUAD clause type, fixed BEFORE the final evaluation (30 Nov 2026). Do not edit after results exist.
+#
+# A library rule is scored against CUAD only when its topic is ONE CUAD clause type (column of master_clauses.csv).
+# Not mapped:
+#   - combined rules ("X and Y"): a clause on either topic would satisfy the rule, CUAD labels only one of them
+#   - topics CUAD does not label (payment terms, confidentiality, scope of work, force majeure, warranties in general ...)
+# Matching is on the exact rule title in data/policy_library.yaml (titles are the same across types).
+# Rules not listed here are applied by the system as usual and shown in the report, but not scored.
+
+mapped:
+  "Governing law and jurisdiction": Governing Law
+  "Termination for convenience": Termination For Convenience
+  "Termination for Convenience": Termination For Convenience
+  "Limitation of liability cap": Cap On Liability
+  "Limitation of Liability": Cap On Liability
+  "Exclusion from liability cap for willful misconduct or data breach": Uncapped Liability
+  "Prohibition of automatic renewal": Renewal Term
+  "Audit rights": Audit Rights
+  "Audit Rights and Compliance Verification": Audit Rights
+  "Third-party liability insurance": Insurance
+  "Insurance Requirements": Insurance
+  "Intellectual Property Ownership": Ip Ownership Assignment
+  "IP Ownership and Assignment": Ip Ownership Assignment
+  "Scope of License Grant": License Grant
+  "Non-Solicitation of Employees": No-Solicit Of Employees
+  "Non-Solicitation of Clients and Customers": No-Solicit Of Customers
+
+# CUAD type folder -> the system's contract type label (src/criteria.py TYPE_TH), for scoring type detection.
+type_folders:
+  Service: Service
+  Supply: Supply
+  Outsourcing: Outsourcing
+  Maintenance: Maintenance
+  Manufacturing: Manufacturing
+  Consulting Agreements: Consulting
+  Affiliate_Agreements: Affiliate
+  Affiliate Agreement: Affiliate
+  Agency Agreements: Agency
+  Co_Branding: Co-Branding
+  Collaboration: Collaboration
+  Development: Development
+  Distributor: Distributor
+  Endorsement: Endorsement
+  Endorsement Agreement: Endorsement
+  Franchise: Franchise
+  Hosting: Hosting
+  IP: IP
+  Joint Venture: Joint Venture
+  Joint Venture _ Filing: Joint Venture
+  License_Agreements: License
+  Marketing: Marketing
+  Non_Compete_Non_Solicit: Non-Compete / Non-Solicit
+  Promotion: Promotion
+  Reseller: Reseller
+  Sponsorship: Sponsorship
+  Strategic Alliance: Strategic Alliance
+  Transportation: Transportation
