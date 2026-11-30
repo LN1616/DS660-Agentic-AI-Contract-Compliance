@@ -1,0 +1,42 @@
+# V8 locate-then-judge: what counts as "a clause on this topic", per policy rule title.
+# Topic text = CUAD v1 published category definitions (CUAD_v1_README.txt, data/cuad_category_definitions.json),
+# a standard legal taxonomy written by the dataset's lawyers. The "not" lines restate distinctions CUAD itself makes
+# (README: Expiration Date vs Renewal Term; Cap on Liability vs Uncapped Liability).
+# A rule title not listed here is checked with its own text only.
+# Nothing here is taken from observed test errors: topic text = CUAD definition wording only.
+
+topics:
+  "Limitation of liability cap":
+    topic: "A cap on liability upon the breach of a party's obligation. This includes a time limitation for the counterparty to bring claims or a maximum amount for recovery."
+  "Limitation of Liability":
+    topic: "A cap on liability upon the breach of a party's obligation. This includes a time limitation for the counterparty to bring claims or a maximum amount for recovery."
+  "Exclusion from liability cap for willful misconduct or data breach":
+    topic: "A party's liability is uncapped upon the breach of its obligation, including liability left uncapped for a particular type of breach such as IP infringement or breach of confidentiality obligation."
+    not: "A general cap on liability by itself is not this topic; this topic is an exception where liability is NOT capped."
+  "Termination for convenience":
+    topic: "A party can terminate the contract without cause, solely by giving notice and letting a waiting period expire."
+  "Termination for Convenience":
+    topic: "A party can terminate the contract without cause, solely by giving notice and letting a waiting period expire."
+  "Prohibition of automatic renewal":
+    topic: "A renewal term after the initial term expires, including automatic extensions and unilateral extensions with prior notice."
+    not: "The initial term or expiry date alone (for example 'this Agreement expires on ...') is not a renewal clause."
+  "Audit rights":
+    topic: "A party has the right to audit or inspect the books, records or physical locations of the counterparty to ensure compliance with the contract."
+  "Audit Rights and Compliance Verification":
+    topic: "A party has the right to audit or inspect the books, records or physical locations of the counterparty to ensure compliance with the contract."
+  "Third-party liability insurance":
+    topic: "A requirement for insurance that must be maintained by one party for the benefit of the counterparty."
+  "Insurance Requirements":
+    topic: "A requirement for insurance that must be maintained by one party for the benefit of the counterparty."
+  "Intellectual Property Ownership":
+    topic: "Intellectual property created by one party becomes the property of the counterparty, by the terms of the contract or upon certain events."
+  "IP Ownership and Assignment":
+    topic: "Intellectual property created by one party becomes the property of the counterparty, by the terms of the contract or upon certain events."
+  "Scope of License Grant":
+    topic: "A license granted by one party to its counterparty."
+  "Governing law and jurisdiction":
+    topic: "Which state's or country's law governs the interpretation of the contract."
+  "Non-Solicitation of Employees":
+    topic: "A restriction on a party soliciting or hiring employees or contractors of the counterparty, during or after the contract."
+  "Non-Solicitation of Clients and Customers":
+    topic: "A restriction on a party contracting with or soliciting customers or partners of the counterparty, during or after the contract."

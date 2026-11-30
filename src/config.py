@@ -37,10 +37,29 @@ V6_TOOLS = os.getenv("V6_TOOLS") == "1"
 CROSS_CHECK = os.getenv("CROSS_CHECK") == "1"
 V7_MISSING_PROMPT = os.getenv("V7_MISSING_PROMPT") == "1"
 
+# V8 (1 Dec 2026), built from the final evaluation's measured weaknesses. Each part has its own switch so its effect
+# can be measured alone; V8=1 turns all of them on. Off by default until measured on a fresh test set.
+#   V8_TYPES      open type detection: own-words type + 1-3 library types (a mixed contract gets both rule sets)
+#   V8_CANDIDATES first pass over the whole contract proposes candidate passages for every rule
+#   V8_LOCATE     locate-then-judge: a clause on the topic that fails the policy is judged, never MISSING;
+#                 each rule gets its topic definition (CUAD's published category definitions)
+#   V8_ENFORCE    code-enforced reading: every candidate must be read before "no clause" is accepted, and a
+#                 "no clause" answer that contradicts the first pass is sent back once
+_V8 = os.getenv("V8") == "1"
+V8_TYPES = _V8 or os.getenv("V8_TYPES") == "1"
+V8_CANDIDATES = _V8 or os.getenv("V8_CANDIDATES") == "1"
+V8_LOCATE = _V8 or os.getenv("V8_LOCATE") == "1"
+V8_ENFORCE = _V8 or os.getenv("V8_ENFORCE") == "1"
+MAX_CANDIDATES = int(os.getenv("MAX_CANDIDATES", "6"))  # per rule, from the first pass
+
 
 def release_name() -> str:
     """Shown in the app: V5 + H by default, plus any measured extra that is switched on."""
+    v8 = [n for on, n in ((V8_TYPES, "types"), (V8_CANDIDATES, "candidates"), (V8_LOCATE, "locate"), (V8_ENFORCE, "enforce")) if on]
+    if len(v8) == 4:
+        return "V8"
     extra = [name for on, name in ((V6_TOOLS, "V6 tools"), (CROSS_CHECK, "cross-check"), (V7_MISSING_PROMPT, "V7 prompt")) if on]
+    extra += [f"V8 {n}" for n in v8]
     return "V5 + H" + ("".join(f" + {e}" for e in extra))
 
 # Package H (model-call settings). While measuring, a fallback model would mix two models into one run ("lock
