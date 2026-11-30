@@ -44,7 +44,8 @@ def pages_of(fname: str) -> int:
         return len(pdf.pages)
 
 
-def select(n: int) -> pd.DataFrame:
+def eligible() -> pd.DataFrame:
+    """Every CUAD contract of the chosen types and length that is not in the development or long sets."""
     from eval.long_offline_check import longest
     skip = set(DEV_SET) | set(longest(10))
     names = sorted(f for f in available(master().Filename.tolist())
@@ -56,9 +57,13 @@ def select(n: int) -> pd.DataFrame:
         except Exception as e:  # unreadable PDF: leave it out, say so
             print(f"skip unreadable {f[:60]}: {e}")
     df = pd.DataFrame(rows)
-    df = df[(df.pages >= MIN_PAGES) & (df.pages <= MAX_PAGES)]
+    return df[(df.pages >= MIN_PAGES) & (df.pages <= MAX_PAGES)]
+
+
+def select(n: int) -> pd.DataFrame:
+    df = eligible()
     pick = df.sample(n=min(n, len(df)), random_state=SEED).reset_index(drop=True)
-    print(f"candidates {len(names)} -> {MIN_PAGES}-{MAX_PAGES} pages {len(df)} -> picked {len(pick)}")
+    print(f"eligible {len(df)} -> picked {len(pick)}")
     return pick
 
 

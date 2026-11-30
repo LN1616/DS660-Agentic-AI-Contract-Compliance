@@ -7,6 +7,7 @@ One saved file per method / run / contract: outputs/final_eval/<method>/run<k>/<
 holding the profile, the rules applied, the full report, time, cost and the code commit.
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -19,15 +20,39 @@ from eval.cuad import pdf_path
 from eval.offline_check import DEV_SET
 from eval.long_offline_check import LP, longest
 
-OUT = config.ROOT / "outputs" / "final_eval"
-COMMIT = "0f86395"
+# One evaluation = one folder. Defaults = the V5 + H final evaluation (30 Nov); later systems set these in the environment:
+#   EVAL_NAME  output folder under outputs/      EVAL_COMMIT  frozen commit (src/, data/, app.py must match)
+#   EVAL_SETS  which contract sets, e.g. "fresh"  EVAL_LABEL   system name stored in every result (e.g. "V8")
+OUT = config.ROOT / "outputs" / os.getenv("EVAL_NAME", "final_eval")
+COMMIT = os.getenv("EVAL_COMMIT", "0f86395")
+SETS = os.getenv("EVAL_SETS", "test,dev,long").split(",")
+LABEL = os.getenv("EVAL_LABEL", "V5 + H")
 RUNS = 3
 
 
+def fresh_set(n: int = 30) -> list[str]:
+    """Second test set: n contracts drawn (random_state=42) from the same eligible pool as the first test set,
+    excluding every contract used before (first test set, development set, long set)."""
+    from eval.holdout import eligible
+    used = set(pd.read_csv(config.ROOT / "outputs" / "holdout" / "selection.csv").contract) | set(DEV_SET) | set(longest(10))
+    pool = eligible()
+    pool = pool[~pool.contract.isin(used)]
+    return pool.sample(n=min(n, len(pool)), random_state=42).contract.tolist()
+
+
 def contracts() -> list[tuple[str, str]]:
-    """(set, CUAD filename) for all 40 contracts, in a fixed order."""
-    test = pd.read_csv(config.ROOT / "outputs" / "holdout" / "selection.csv").contract.tolist()
-    return [("test", f) for f in test] + [("dev", f) for f in DEV_SET] + [("long", f) for f in longest(4)]
+    """(set, CUAD filename) for the chosen sets, in a fixed order."""
+    out = []
+    for s in SETS:
+        if s == "test":
+            out += [("test", f) for f in pd.read_csv(config.ROOT / "outputs" / "holdout" / "selection.csv").contract]
+        elif s == "dev":
+            out += [("dev", f) for f in DEV_SET]
+        elif s == "long":
+            out += [("long", f) for f in longest(4)]
+        elif s == "fresh":
+            out += [("fresh", f) for f in fresh_set()]
+    return out
 
 
 def long_path(fname: str) -> Path:
@@ -55,7 +80,8 @@ def make_trace_class():
     class RawTrace(Trace):
         def call(self, fn, label, retries=4, model=None):
             resp = super().call(fn, label, retries=retries, model=model)
-            self.records.append({"type": "gemini_raw", "label": label, "parts": raw_parts(resp)})
+            self.records.append({"type": "gemini_raw", "label": label, "parts": raw_parts(resp),
+                                 "response_id": getattr(resp, "response_id", None)})
             return resp
     return RawTrace
 
@@ -107,6 +133,7 @@ def run(method: str, runs: int = RUNS, only: int | None = None):
                 continue
             trace.save()
             rec = {"set": set_id, "contract": f, "method": method, "run": k, "commit": COMMIT, "model": config.MODEL,
+                   "system": LABEL, "release": config.release_name(),
                    "date": time.strftime("%Y-%m-%d %H:%M"), "sec": time.time() - t0,
                    "cost_usd": trace.totals["cost_usd"], "tokens_in": trace.totals.get("tokens_in"),
                    "profile": profile.model_dump(), "rule_origin": origin,
