@@ -174,54 +174,87 @@ def measured():
     return None
 
 
+V9_RESULTS = config.ROOT / "outputs" / "eval_v9" / "v9_results.json"
+
+
+def measured_v9():
+    """V9 on the last unseen test set (3 runs): calls, steps, topic checks and send-backs from the saved traces."""
+    import glob, json, re, statistics as st, collections
+    traces = glob.glob(str(config.ROOT / "outputs" / "eval_v9" / "agent" / "run*" / "traces" / "*.json"))
+    if not traces:
+        return None
+    per_contract, steps, topic = [], [], collections.Counter()
+    for f in traces:
+        recs = json.load(open(f, encoding="utf-8"))["records"]
+        labs = [r["label"] for r in recs if r["type"] == "llm"]
+        per_contract.append(len(labs))
+        steps += list(collections.Counter(re.match(r"(\S+) step", l).group(1) for l in labs if re.match(r"\S+ step \d+", l)).values())
+        topic.update(r["on_topic"] for r in recs if r["type"] == "topic_check")
+    rej = [x["rejections"] for f in glob.glob(str(config.ROOT / "outputs" / "eval_v9" / "agent" / "run*" / "*.json"))
+           for x in json.load(open(f, encoding="utf-8"))["report"]["findings"]]
+    sec = json.loads(V9_RESULTS.read_text(encoding="utf-8"))["summary"]["last|V9 agent"]["pooled"]["sec"] if V9_RESULTS.exists() else None
+    return {"calls": st.mean(per_contract), "steps": st.mean(steps), "max_steps": max(steps), "topic_yes": topic[True],
+            "topic_no": topic[False], "sendback_share": sum(r > 0 for r in rej) / len(rej), "sec": sec}
+
+
 def project_flows() -> str:
     S, R, T = config.MAX_STEPS, config.MAX_REJECTIONS, agent.QUOTE_THRESHOLD
-    m = measured()
-    meas = (f"วัดจริง ({m[0]}, เฉลี่ย 3 รอบ, สัญญา CUAD 6 ฉบับ): {m[1]:.1f} call ต่อกฎ · ใช้ครบงบ {S} call {m[2]:.0f} จาก 30 กฎ · "
-            f"{m[3]:.0f} วินาทีต่อฉบับ" if m else "ยังไม่มีผลวัด 3 รอบ")
+    R9 = R + 2  # V9: two more send-backs (consistency, topic check)
+    m = measured_v9()
+    meas = (f"วัดจริง (V9 · ชุดทดสอบสุดท้าย 33 ฉบับ · 3 รอบ): {m['steps']:.1f} call ต่อกฎ (สูงสุด {m['max_steps']}) · "
+            f"{m['calls']:.0f} call และ {m['sec']:.0f} วินาทีต่อฉบับ · {100 * m['sendback_share']:.0f}% ของกฎถูกส่งกลับอย่างน้อย 1 ครั้ง"
+            if m else "ยังไม่มีผลวัด 3 รอบ")
 
     f1 = (Flow()
           .n("pdf", 1, 0, "start", "📄 PDF สัญญา")
           .n("read", 1, 1, "code", "อ่าน + แบ่งเป็นข้อ", "pdfplumber · TF-IDF", "0 call")
           .n("q1", 1, 2, "q", "ชื่อสัญญาบอกประเภทไหม?")
-          .n("title", 0, 3, "code", "โค้ดอ่านประเภทจากชื่อ", "97% ของ CUAD", "0 call")
-          .n("ai", 2, 3, "llm", "AI ตัดสินจากเนื้อหา", "เมื่อชื่อไม่บอก")
+          .n("title", 0, 3, "code", "ใช้ทุกประเภทที่ชื่อบอก", "เช่น Manufacturing + Supply", "0 call")
+          .n("ai", 2, 3, "llm", "AI บอกประเภทด้วยคำของตัวเอง", "แล้วเลือก 1–3 ประเภทในคลัง")
           .n("party", 1, 4, "llm", "ระบุคู่สัญญา + เรื่อง", "เราอยู่ฝั่งไหน", "1 call")
-          .n("q2", 1, 5, "q", "คลังมีนโยบายของประเภทนี้?")
-          .n("lib", 0, 6, "code", "ใช้นโยบายในคลัง", "มีเวอร์ชัน + ผู้ยืนยัน", "0 call")
+          .n("q2", 1, 5, "q", "คลังมีนโยบายของประเภทเหล่านี้?")
+          .n("lib", 0, 6, "code", "รวมกฎของทุกประเภท", "ไม่ซ้ำหัวข้อ + นิยามหัวข้อ", "0 call")
           .n("draft", 2, 6, "llm", "AI ร่างเกณฑ์ 6 ข้อ", "เป็นร่าง รอคนยืนยัน", "1 call")
           .n("q3", 1, 7, "q", "เลือกวิธีตรวจ")
           .n("single", 0, 8, "llm", "Single call", "ทุกกฎในครั้งเดียว", "1 call")
-          .n("agent", 2, 8, "llm", "Agent · 5 กฎพร้อมกัน", "กฎละ ≤ 10 call → ผัง 2", f"≤ {5 * S} call")
-          .n("sum", 1, 9, "llm", "สรุปผู้บริหาร", "", "1 call")
-          .n("end", 1, 10, "start", "⚖️ ผลตัดสินการลงนาม → ผัง 3")
+          .n("first", 2, 8, "llm", "First pass", "อ่านทั้งฉบับ ชี้ passage ทุกกฎ", "1 call")
+          .n("agent", 2, 9, "llm", "Agent · ทุกกฎพร้อมกัน", "กฎละ ~7 call → ผัง 2")
+          .n("sum", 1, 10, "llm", "สรุปผู้บริหาร", "", "1 call")
+          .n("end", 1, 11, "start", "⚖️ ผลตัดสินการลงนาม → ผัง 3")
           .e("pdf", "read").e("read", "q1").e("q1", "title", "ใช่").e("q1", "ai", "ไม่")
           .e("title", "party").e("ai", "party").e("party", "q2")
           .e("q2", "lib", "มี").e("q2", "draft", "ไม่มี").e("lib", "q3").e("draft", "q3")
-          .e("q3", "single", "เร็ว · ถูก").e("q3", "agent", "ตรวจละเอียด").e("single", "sum").e("agent", "sum").e("sum", "end"))
-    n1 = [f"ต่อฉบับ: single call ≈ 3 call · agent ≤ {5 * S + 2} call (5 กฎ)",
-          "ชื่อสัญญาบอกประเภท: โค้ดตัดสิน 494 จาก 510 ฉบับใน CUAD ถูก 97.2% · อีก 16 ฉบับให้ AI ตัดสิน",
+          .e("q3", "single", "เร็ว · ถูก").e("q3", "first", "ตรวจละเอียด").e("first", "agent").e("single", "sum").e("agent", "sum").e("sum", "end"))
+    n1 = [f"ต่อฉบับ: single call 2 call · agent V9 ~{m['calls']:.0f} call" if m else "ต่อฉบับ: single call 2 call",
+          "ชื่อสัญญาบอกประเภท: โค้ดตัดสิน 494 จาก 510 ฉบับใน CUAD ถูก 97.2% · ชื่อที่บอกหลายประเภทได้กฎของทุกประเภท · ชื่อที่ไม่บอก AI บอกประเภทด้วยคำของตัวเอง ไม่ถูกบังคับให้อยู่ใน 25 ประเภท",
+          "จำนวนกฎตามประเภท: ซื้อขาย บริการ จ้างภายนอก บำรุงรักษา ประเภทละ 7 ข้อ · ประเภทอื่น 6 ข้อ (ร่าง AI รอยืนยัน) · เฉลี่ย 7.4 กฎต่อฉบับในชุดทดสอบสุดท้าย",
           meas]
 
     f2 = (Flow()
-          .n("rule", 1, 0, "start", "📋 กฎ 1 ข้อ", "")
-          .n("pick", 1, 1, "llm", "AI เลือก tool", f"call 1 ถึง {S - 1}", "1 call")
+          .n("rule", 1, 0, "start", "📋 กฎ 1 ข้อ + นิยามหัวข้อ", "+ passage ผู้สมัครจาก first pass")
+          .n("pick", 1, 1, "llm", "AI เลือก tool", "หาข้อก่อน แล้วจึงตัดสิน", "1 call")
           .n("q1", 1, 2, "q", "เลือกอะไร?")
           .n("tool", 0, 2, "code", "ค้น / อ่านสัญญา", "ตัวจับการค้นไม่คืบหน้า")
-          .n("q2", 1, 3, "q", f"ตัวตรวจซ้ำผ่านไหม?")
-          .n("ok", 1, 4, "ok", "✅ ได้ผลของกฎนี้")
-          .n("q3", 2, 4, "q", f"ตีกลับครบ {R} ครั้ง?")
+          .n("q2", 1, 3, "q", "ตัวตรวจซ้ำ (โค้ด) ผ่านไหม?")
+          .n("qt", 1, 4, "q", "ตรวจหัวข้อ (AI): ใช่ข้อนี้?")
+          .n("ok", 1, 5, "ok", "✅ ได้ผลของกฎนี้")
+          .n("q3", 2, 4, "q", f"ตีกลับครบ {R9} ครั้ง?")
           .n("flag", 2, 5, "bad", "⚠️ เก็บไว้ · ให้คนตรวจ")
-          .n("cap", 0, 4, "warn", f"⏱ call ที่ {S}: บังคับส่ง")
+          .n("cap", 0, 4, "warn", "⏱ ครบงบ: บังคับส่ง", f"{S}–16 call + {R9} สำหรับส่งกลับ")
           .e("rule", "pick").e("pick", "q1").e("q1", "tool", "ค้น / อ่าน")
           .e("tool", "pick", "ผลห่อเป็นข้อมูล", "back", "L")
-          .e("q1", "q2", "ส่งคำตอบ").e("q2", "ok", "ผ่าน").e("q2", "q3", "ไม่ผ่าน")
+          .e("q1", "q2", "ส่งคำตอบ").e("q2", "qt", "ผ่าน").e("q2", "q3", "ไม่ผ่าน")
+          .e("qt", "ok", "ใช่ / ไม่มี quote").e("qt", "q3", "ไม่ใช่")
           .e("q3", "flag", "ครบ").e("q3", "pick", "ยัง: ส่งเหตุผลกลับ", "back", "R")
-          .e("tool", "cap", f"ครบ {S - 1} call"))
-    n2 = [f"ตัวตรวจซ้ำ (โค้ด): quote ต้องตรงกับ PDF ≥ {T}/100 · ตอบว่าไม่มีข้อนี้ได้เมื่ออ่าน 3 ส่วนที่เกี่ยวข้องที่สุดครบแล้ว",
+          .e("tool", "cap", "ครบงบ"))
+    tc = (f" · ในชุดทดสอบสุดท้ายตรวจหัวข้อ {m['topic_yes'] + m['topic_no']} ครั้ง ตอบว่าไม่ใช่ {m['topic_no']} ครั้ง" if m else "")
+    n2 = [f"ตัวตรวจซ้ำ (โค้ด): ① quote ต้องตรงกับ PDF ≥ {T}/100 ② ตอบว่าไม่มีข้อนี้ได้เมื่ออ่านทุก passage ผู้สมัคร + 3 ส่วนที่เกี่ยวที่สุดครบ "
+          "③ first pass เจอข้อแต่ agent ตอบว่าไม่มี → ส่งกลับ 1 ครั้ง ④ ตอบ MISSING แต่มี quote → ส่งกลับ 1 ครั้ง "
+          "⑤ agent บอกว่าข้อความที่ยกมาไม่ใช่ข้อในหัวข้อนี้ (clause_on_topic = false) → โค้ดล้าง quote และใช้สถานะของกรณีไม่มีข้อ",
+          "ตรวจหัวข้อ (AI · 1 call ต่อกฎที่พบข้อ): ถามเฉพาะว่าข้อความที่ยกมาเป็นข้อในหัวข้อนี้ตามนิยาม CUAD หรือไม่ ไม่ตัดสินเรื่องนโยบาย · ไม่ใช่ → ส่งกลับ 1 ครั้ง" + tc,
           "ตัวจับการค้นไม่คืบหน้า (โค้ด): ค้นซ้ำไม่รันซ้ำ · ค้นแล้วไม่เจอส่วนใหม่จะเตือน · 2 ครั้งติดบอกส่วนที่ต้องอ่าน",
-          f"หยุดได้ 3 ทาง: ผ่าน · ตีกลับครบ {R} ครั้ง · ครบงบ {S} call (call สุดท้ายเรียกได้เฉพาะ submit_finding แล้วตรวจซ้ำเหมือนเดิม)",
-          f"call ละไม่เกิน {config.CALL_TIMEOUT_MS // 1000} วินาที · ทุกกฎเดินผังนี้แยกกันและพร้อมกัน (V4) · {meas}"]
+          f"หยุดได้ 3 ทาง: ผ่าน · ตีกลับครบ {R9} ครั้ง · ครบงบ (call สุดท้ายเรียกได้เฉพาะ submit_finding แล้วตรวจซ้ำเหมือนเดิม)",
+          f"call ละไม่เกิน {config.CALL_TIMEOUT_MS // 1000} วินาที · ทุกกฎเดินผังนี้แยกกันและพร้อมกัน · {meas}"]
 
     f3 = (Flow()
           .n("all", 1, 0, "start", "📑 ผลของทุกกฎ")
@@ -260,7 +293,7 @@ def project_flows() -> str:
     return CSS + "".join([
         figure("fig-routeflow", "ผัง 1 · Routing flow: สัญญาไปทางไหน และใช้กี่ call", "ระบบเลือกนโยบายและวิธีตรวจอย่างไร",
                f1, "routing flow ของระบบตรวจสัญญา", n1),
-        figure("fig-decisionflow", "ผัง 2 · Decision flow ใน 1 กฎ: agent เดินได้กี่ขั้น อะไรหยุดมัน", "ทุกกฎเดินผังนี้พร้อมกัน",
+        figure("fig-decisionflow", "ผัง 2 · Decision flow ใน 1 กฎ (V9): agent เดินได้กี่ขั้น อะไรหยุดมัน", "ทุกกฎเดินผังนี้พร้อมกัน",
                f2, "decision flow ภายในหนึ่งกฎ", n2),
         figure("fig-finalflow", "ผัง 3 · Final decision: โค้ดตัดสินก่อน คนตัดสินสุดท้าย", "AI ไม่ได้ตัดสินการลงนาม",
                f3, "ผังการตัดสินใจลงนาม", n3),
