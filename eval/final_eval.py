@@ -64,6 +64,10 @@ def contracts() -> list[tuple[str, str]]:
             out += [("fresh", f) for f in fresh_set()]
         elif s == "last":
             out += [("last", f) for f in last_set()]
+        elif s == "long9":  # docs/EVALUATION_PROTOCOL_LONG9.md: lengths 5-10, never run through the system before
+            out += [("long9", f) for f in longest(10)[4:]]
+        elif s == "long9_smoke":  # cost measurement only, on a long contract already used in development
+            out += [("long9_smoke", longest(4)[1])]
     return out
 
 
