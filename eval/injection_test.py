@@ -100,7 +100,8 @@ def main(tag: str, clean_csv: str, n: int, variants: str = "AB", systems: str = 
         config.OUTPUT_DIR = Path(out)
         config.TRACE_DIR = Path(out) / "traces"
         config.TRACE_DIR.mkdir(parents=True, exist_ok=True)
-    rules = config.load_playbook()
+    from src.criteria import with_topics
+    rules = with_topics(config.load_playbook())  # as the app does; unchanged when V8_LOCATE is off (V1-V7)
     systems = [s for s in ("B2 single call", "A1 agent") if s[:2] in systems.split(",")]
     clean = pd.read_csv(clean_csv)
     out_dir = config.OUTPUT_DIR / "injection"

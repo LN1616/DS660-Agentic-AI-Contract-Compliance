@@ -56,7 +56,8 @@ def main(n: int, systems=("B2 single call", "A1 agent"), out=None, long: bool = 
         config.TRACE_DIR = Path(out) / "traces"
         config.TRACE_DIR.mkdir(parents=True, exist_ok=True)
     config.EVAL_NO_FALLBACK = True  # lock the provider while measuring: one model per run (package H)
-    rules = config.load_playbook()
+    from src.criteria import with_topics
+    rules = with_topics(config.load_playbook())  # as the app does; unchanged when V8_LOCATE is off (V1-V7)
     rows = []
     if long:  # test 22: the n longest CUAD contracts (75-154 pages), long Windows paths
         from eval.long_offline_check import LP, longest
