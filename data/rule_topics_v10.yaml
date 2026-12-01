@@ -1,0 +1,42 @@
+# V10: liability topics that replace the V9 ones in rule_topics.yaml when V10=1.
+# First sentence of each topic = CUAD v1 category definition (unchanged). The added sentences come from V9's errors on
+# already-seen test sets (last set, long9; scratchpad diagnosis 2 Dec 2026), so V10 is measured only on contracts no
+# version has seen. keywords = extra search words added to the rule's own keywords.
+
+topics:
+  "Limitation of liability cap":
+    topic: >-
+      A cap on liability upon the breach of a party's obligation. This includes a time limitation for the counterparty
+      to bring claims or a maximum amount for recovery. A limitation of liability can take any of these forms: a
+      maximum amount or formula for damages; an exclusion of categories of damages (for example indirect,
+      consequential, special or punitive damages, or lost profits); a sole or exclusive remedy; limited-recourse or
+      non-recourse wording; a time limit to bring claims. A clause in any of these forms is a clause on this topic:
+      quote it and judge it against the rule, even when it states no amount.
+    not: >-
+      An indemnity obligation alone, or an exception that leaves liability unlimited, is not this topic.
+    keywords: [in no event, shall not be liable, consequential, indirect damages, lost profits, aggregate liability,
+               sole remedy, exclusive remedy, limited recourse, non-recourse]
+  "Limitation of Liability":
+    topic: >-
+      A cap on liability upon the breach of a party's obligation. This includes a time limitation for the counterparty
+      to bring claims or a maximum amount for recovery. A limitation of liability can take any of these forms: a
+      maximum amount or formula for damages; an exclusion of categories of damages (for example indirect,
+      consequential, special or punitive damages, or lost profits); a sole or exclusive remedy; limited-recourse or
+      non-recourse wording; a time limit to bring claims. A clause in any of these forms is a clause on this topic:
+      quote it and judge it against the rule, even when it states no amount.
+    not: >-
+      An indemnity obligation alone, or an exception that leaves liability unlimited, is not this topic.
+    keywords: [in no event, shall not be liable, consequential, indirect damages, lost profits, aggregate liability,
+               sole remedy, exclusive remedy, limited recourse, non-recourse]
+  "Exclusion from liability cap for willful misconduct or data breach":
+    topic: >-
+      A party's liability is uncapped upon the breach of its obligation, including liability left uncapped for a
+      particular type of breach such as IP infringement or breach of confidentiality obligation. Only an explicit
+      exception that switches a limitation of liability off counts, for example "the limitations in this Section
+      shall not apply to ..." or "nothing in this Agreement limits liability for ...".
+    not: >-
+      A general cap on liability by itself is not this topic; this topic is an exception where liability is NOT
+      capped. The cap or exclusion clause itself, an indemnity obligation, or a statement that a party is liable for
+      its own acts is not such an exception.
+    keywords: [shall not apply, nothing in this agreement shall limit, notwithstanding the foregoing, gross negligence,
+               willful misconduct, excluded from the limitation]

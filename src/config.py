@@ -64,13 +64,19 @@ V9_TOPIC_FLAG = _V9 or os.getenv("V9_TOPIC_FLAG") == "1"
 V9_CONSISTENCY = _V9 or os.getenv("V9_CONSISTENCY") == "1"
 V9_TOPIC_CHECK = _V9 or os.getenv("V9_TOPIC_CHECK") == "1"
 
+# V10 (2 Dec 2026), built from V9's errors on the liability rules in already-seen test sets (last set, long9):
+# the agent read "cap" as a money amount only (missed exclusions of damage types, sole remedy, limited recourse) and
+# quoted the cap clause or an indemnity as an "uncapped" exception. V10 = V9 + liability topic definitions and search
+# words from data/rule_topics_v10.yaml. Off by default until measured on contracts it has never seen.
+V10_LIABILITY = _V9 and os.getenv("V10") == "1"
+
 
 def release_name() -> str:
     """Shown in the app: V5 + H by default, plus any measured extra that is switched on."""
     v8 = [n for on, n in ((V8_TYPES, "types"), (V8_CANDIDATES, "candidates"), (V8_LOCATE, "locate"), (V8_ENFORCE, "enforce")) if on]
     v9 = [n for on, n in ((V9_TOPIC_FLAG, "topic flag"), (V9_CONSISTENCY, "consistency"), (V9_TOPIC_CHECK, "topic check")) if on]
     if len(v8) == 4 and len(v9) == 3:
-        return "V9"
+        return "V10" if V10_LIABILITY else "V9"
     if len(v8) == 4 and not v9:
         return "V8"
     extra = [name for on, name in ((V6_TOOLS, "V6 tools"), (CROSS_CHECK, "cross-check"), (V7_MISSING_PROMPT, "V7 prompt")) if on]

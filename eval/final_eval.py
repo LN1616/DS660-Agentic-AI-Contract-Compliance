@@ -50,6 +50,22 @@ def last_set() -> list[str]:
     return sorted(pool[~pool.contract.isin(used)].contract)
 
 
+CAP_FOLDERS = ("Service", "Supply", "Outsourcing", "Maintenance", "Hosting", "Transportation")  # library types with liability rules
+
+
+def cap10_set() -> list[str]:
+    """V10 test set: EVERY CUAD contract never used by any evaluation (first, fresh, last, dev, the 10 longest)
+    whose CUAD folder is a contract type that carries the liability rules, with at least 3 pages. No sampling."""
+    from eval.holdout import available, master, pages_of
+    used = (set(pd.read_csv(config.ROOT / "outputs" / "holdout" / "selection.csv").contract) | set(fresh_set())
+            | set(last_set()) | set(DEV_SET) | set(longest(10)))
+    out = []
+    for f in sorted(available(master().Filename.tolist())):
+        if f not in used and pdf_path(f).parent.name in CAP_FOLDERS and pages_of(f) >= 3:
+            out.append(f)
+    return out
+
+
 def contracts() -> list[tuple[str, str]]:
     """(set, CUAD filename) for the chosen sets, in a fixed order."""
     out = []
@@ -68,6 +84,10 @@ def contracts() -> list[tuple[str, str]]:
             out += [("long9", f) for f in longest(10)[4:]]
         elif s == "long9_smoke":  # cost measurement only, on a long contract already used in development
             out += [("long9_smoke", longest(4)[1])]
+        elif s == "cap10":  # docs/EVALUATION_PROTOCOL_V10.md: every never-used contract that gets the liability rules
+            out += [("cap10", f) for f in cap10_set()]
+        elif s == "cap10_smoke":  # cost measurement only, on a contract already used (long9, Azul: both liability rules)
+            out += [("cap10_smoke", longest(10)[8])]
     return out
 
 

@@ -421,11 +421,19 @@ def with_topics(rules: list[dict]) -> list[dict]:
     if not config.V8_LOCATE or not TOPICS_PATH.exists():
         return rules
     topics = (yaml.safe_load(TOPICS_PATH.read_text(encoding="utf-8")) or {}).get("topics", {})
+    if config.V10_LIABILITY and TOPICS_V10_PATH.exists():  # V10: liability topics replace the V9 ones
+        topics = {**topics, **((yaml.safe_load(TOPICS_V10_PATH.read_text(encoding="utf-8")) or {}).get("topics", {}))}
     out = []
     for r in rules:
         t = topics.get(r["title"])
-        out.append({**r, **({"topic": t["topic"], "not_topic": t.get("not", "")} if t else {})})
+        extra = {"topic": t["topic"], "not_topic": t.get("not", "")} if t else {}
+        if t and t.get("keywords"):  # V10: extra search words, so retrieval and the read-before-MISSING check reach them
+            extra["keywords"] = list(dict.fromkeys(list(r.get("keywords") or []) + list(t["keywords"])))
+        out.append({**r, **extra})
     return out
+
+
+TOPICS_V10_PATH = config.ROOT / "data" / "rule_topics_v10.yaml"
 
 
 def context_line(profile: ContractProfile) -> str:
