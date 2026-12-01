@@ -10,10 +10,13 @@ PDF ─► ingest (text / table / scan) ─► passages + search index
         for each policy rule:                ▼
         Gemini ──search_contract / read_passage──► tool results ──┐
           ▲                                                       │
-          └──────── submit_finding ─► VERIFIER (plain code) ──────┘
-                                       quote really in the PDF?
-                                       read keyword passages before MISSING?
-                                       fail → reason sent back (max 2)
+          └──────── submit_finding ─► VERIFIER ───────────────────┘
+                                       1 quote really in the PDF?            (code)
+                                       2 candidate passages read before MISSING? (code)
+                                       3 quote itself a clause on the topic? (code, model's flag)
+                                       4 no MISSING together with a quote?   (code)
+                                       5 separate topic check of the quote   (one short model call)
+                                       fail → reason sent back (max 4)
                                        pass → finding
 ```
 
@@ -25,7 +28,7 @@ PDF ─► ingest (text / table / scan) ─► passages + search index
 | Baseline | `src/baseline.py` | the original single-call version, for comparison |
 | Schema | `src/schemas.py` | Pydantic output contract |
 | Trace | `src/trace.py` | tokens, latency and cost of every call → `traces/` |
-| Policy | `data/policy_playbook.yaml` | 5 rules, each mapped to a CUAD category |
+| Policy | `data/policy_library.yaml` | company rules per contract type (25 CUAD types); `data/policy_playbook.yaml` = the fixed 5-rule file used by the development tests |
 
 ## Setup
 
@@ -38,9 +41,9 @@ copy .env.example .env            # then paste your key from https://aistudio.go
 
 The CUAD dataset is expected at `../CUAD_v1/CUAD_v1/` (set `CUAD_DIR` in `.env` to change it).
 
-## Setup for teammates (Windows)
+## Setup step by step (Windows)
 
-1. Accept the GitHub invitation, then in a terminal:
+1. In a terminal:
    ```bash
    cd D:\
    git clone https://github.com/LN1616/DS660-Agentic-AI-Contract-Compliance.git

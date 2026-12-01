@@ -1,6 +1,6 @@
 """Put the harness-development record (eval.versions_html) into the presentation hub as its own tab.
 
-The tab is §4, right after System design (moved there 22 Nov at the user's request); a first insert goes before the
+The tab is §4, right after System design; a first insert goes before the
 user-manual tab. Re-running replaces it in place.
 The hub's old one-run version table in the summary tab is replaced by a pointer to this tab (one home per number).
 Usage:  python -m eval.hub_dev_tab ../01-Presentation-Hub.html
