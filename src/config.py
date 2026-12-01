@@ -45,21 +45,34 @@ V7_MISSING_PROMPT = os.getenv("V7_MISSING_PROMPT") == "1"
 #                 each rule gets its topic definition (CUAD's published category definitions)
 #   V8_ENFORCE    code-enforced reading: every candidate must be read before "no clause" is accepted, and a
 #                 "no clause" answer that contradicts the first pass is sent back once
-_V8 = os.getenv("V8") == "1"
+_V9 = os.getenv("V9") == "1"   # V9 builds on V8: V9=1 also turns every V8 part on
+_V8 = os.getenv("V8") == "1" or _V9
 V8_TYPES = _V8 or os.getenv("V8_TYPES") == "1"
 V8_CANDIDATES = _V8 or os.getenv("V8_CANDIDATES") == "1"
 V8_LOCATE = _V8 or os.getenv("V8_LOCATE") == "1"
 V8_ENFORCE = _V8 or os.getenv("V8_ENFORCE") == "1"
 MAX_CANDIDATES = int(os.getenv("MAX_CANDIDATES", "6"))  # per rule, from the first pass
 
+# V9 (1 Dec 2026), built from V8's measured false claims (eval/diagnose_false_claims.py): the agent quoted OTHER
+# clauses as evidence that the topic clause is absent. Off by default until measured on unseen contracts.
+#   V9_TOPIC_FLAG   required field clause_on_topic; false -> the code clears the quote and uses the rule's no-clause status
+#   V9_CONSISTENCY  MISSING together with a quote is a contradiction -> sent back once
+#   V9_TOPIC_CHECK  one short call per found clause: is the quoted text itself a clause on the topic? no -> sent back once
+V9_TOPIC_FLAG = _V9 or os.getenv("V9_TOPIC_FLAG") == "1"
+V9_CONSISTENCY = _V9 or os.getenv("V9_CONSISTENCY") == "1"
+V9_TOPIC_CHECK = _V9 or os.getenv("V9_TOPIC_CHECK") == "1"
+
 
 def release_name() -> str:
     """Shown in the app: V5 + H by default, plus any measured extra that is switched on."""
     v8 = [n for on, n in ((V8_TYPES, "types"), (V8_CANDIDATES, "candidates"), (V8_LOCATE, "locate"), (V8_ENFORCE, "enforce")) if on]
-    if len(v8) == 4:
+    v9 = [n for on, n in ((V9_TOPIC_FLAG, "topic flag"), (V9_CONSISTENCY, "consistency"), (V9_TOPIC_CHECK, "topic check")) if on]
+    if len(v8) == 4 and len(v9) == 3:
+        return "V9"
+    if len(v8) == 4 and not v9:
         return "V8"
     extra = [name for on, name in ((V6_TOOLS, "V6 tools"), (CROSS_CHECK, "cross-check"), (V7_MISSING_PROMPT, "V7 prompt")) if on]
-    extra += [f"V8 {n}" for n in v8]
+    extra += [f"V8 {n}" for n in v8] + [f"V9 {n}" for n in v9]
     return "V5 + H" + ("".join(f" + {e}" for e in extra))
 
 # Package H (model-call settings). While measuring, a fallback model would mix two models into one run ("lock

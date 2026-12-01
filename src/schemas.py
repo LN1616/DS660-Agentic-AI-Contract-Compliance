@@ -18,6 +18,11 @@ class ClauseFinding(BaseModel):
     issue_description: str = Field(description="What is wrong or why it complies. Write in the report language.")
     action_required: str = Field(description="What the buyer should do. Write in the report language.")
     suggested_redline: str = Field(description="Proposed replacement wording in English. Empty string if COMPLIANT.")
+    # V9 only (left out of the tool schema otherwise, so earlier versions are unchanged)
+    clause_on_topic: Optional[bool] = Field(default=None, description=(
+        "true only if extracted_text is ITSELF a clause on this rule's topic. false if the contract has no clause on "
+        "the topic; then leave extracted_text empty and explain in issue_description (never quote a different clause "
+        "as evidence that the topic clause is missing)."))
 
 
 class ReviewedFinding(BaseModel):
@@ -61,11 +66,16 @@ class ContractAuditReport(BaseModel):
         }
 
 
-def finding_json_schema() -> dict:
-    """Plain JSON schema for function-calling parameters (no $defs / anyOf)."""
+def finding_json_schema(with_topic_flag: bool = False) -> dict:
+    """Plain JSON schema for function-calling parameters (no $defs / anyOf).
+    with_topic_flag (V9): include the required boolean clause_on_topic; otherwise the schema is exactly as before."""
     schema = ClauseFinding.model_json_schema()
     props = {}
     for name, p in schema["properties"].items():
+        if name == "clause_on_topic":
+            if with_topic_flag:
+                props[name] = {"type": "boolean", "description": p.get("description", "")}
+            continue
         q = {k: v for k, v in p.items() if k in ("type", "enum", "description")}
         q.setdefault("type", "string")
         props[name] = q
