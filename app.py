@@ -294,6 +294,33 @@ TEXT = {
               "Verifier: sent back (criterion 1) · the AI gave no quote · it must copy the actual sentence"),
     "v_c2": ("ตัวตรวจซ้ำ: ส่งกลับ (เกณฑ์ 2) · AI สรุปว่าสัญญาไม่มีข้อนี้ แต่ยังไม่ได้เปิดอ่านส่วน {ids} · ให้อ่านก่อนแล้วค่อยสรุป",
              "Verifier: sent back (criterion 2) · the AI concluded there is no clause but has not opened passages {ids} · read them first"),
+    # V9 release: the verifier has checks 3-5 on top of criteria 1-2 (criterion 5 is an AI call, so the title says so)
+    "vx_title9": ("ตัวตรวจซ้ำตรวจคำตอบทุกข้อด้วย 5 เกณฑ์ · เกณฑ์ 1–4 เป็นโค้ด · เกณฑ์ 5 ถาม AI แยกอีกหนึ่งครั้ง",
+                  "The verifier checks every answer against 5 criteria · 1–4 are code · 5 asks the AI once more, separately"),
+    "vx_2d9": ("ใช้กับคำตอบ MISSING และ COMPLIANT ที่ไม่มีข้อความอ้าง · AI ต้องเปิดอ่าน (read_passage) ทุกส่วนที่การอ่านรอบแรกทั้งฉบับชี้ไว้ และ 3 ส่วนที่เกี่ยวกับกฎนี้มากที่สุดครบก่อน · ถ้ารอบแรกพบข้อเรื่องนี้แต่ AI ตอบว่าไม่มี จะส่งกลับให้ทบทวนหนึ่งครั้ง",
+               "For MISSING answers and COMPLIANT answers without a quote · the AI must have opened (read_passage) every passage the first pass over the whole contract pointed at, plus the 3 passages most related to the rule · if the first pass found a clause on the topic but the AI says there is none, it is sent back once to reconsider"),
+    "vx_3": ("เกณฑ์ 3 · ข้อความที่อ้างเป็นข้อเรื่องนี้จริงไหม (AI ระบุเอง)", "Criterion 3 · is the quote itself a clause on this topic (the AI states it)"),
+    "vx_3d": ("AI ต้องระบุช่อง clause_on_topic ทุกครั้ง · ถ้าบอกว่าข้อความที่อ้างไม่ใช่ข้อเรื่องนี้ โค้ดจะลบข้อความอ้างออกและใช้สถานะ \"ไม่มีข้อนี้\" ของกฎนั้น (ไม่นับเป็นการส่งกลับ)",
+              "The AI must fill clause_on_topic every time · if it says the quote is not a clause on the topic, the code removes the quote and uses the rule's \"no clause\" status (not counted as a send-back)"),
+    "vx_4": ("เกณฑ์ 4 · คำตอบต้องไม่ขัดกันเอง", "Criterion 4 · the answer must not contradict itself"),
+    "vx_4d": ("ถ้าตอบ MISSING (ไม่มีข้อนี้) แต่ยังอ้างข้อความจากสัญญา ถือว่าขัดกัน → ส่งกลับหนึ่งครั้ง ให้ตัดสินข้อความนั้น หรือเอาข้อความอ้างออก",
+              "MISSING (no clause) together with a quote from the contract is a contradiction → sent back once: judge that clause, or remove the quote"),
+    "vx_5": ("เกณฑ์ 5 · ตรวจหัวข้อแยกอีกครั้ง (AI)", "Criterion 5 · a separate topic check (AI)"),
+    "vx_5d": ("เมื่อคำตอบผ่านเกณฑ์ 1–4 และมีข้อความอ้าง ระบบถาม AI แยกหนึ่งครั้งสั้น ๆ โดยส่งเฉพาะข้อความที่อ้างกับนิยามหัวข้อจาก CUAD ว่า \"ข้อความนี้เป็นข้อเรื่องนี้จริงไหม\" · ถ้าไม่ใช่ → ส่งกลับหนึ่งครั้ง",
+              "When an answer passes 1–4 and has a quote, one short separate AI call sees only the quote and CUAD's topic definition: \"is this text itself a clause on the topic?\" · no → sent back once"),
+    "vx_fail9": ("ไม่ผ่าน → ส่งเหตุผลกลับให้ AI แก้ได้สูงสุด 4 ครั้ง → ยังไม่ผ่าน ติดป้าย \"ต้องให้คนตรวจ\" และเข้าคิวฝ่ายกฎหมาย",
+                 "Not passed → the reason goes back to the AI, at most 4 times → still not passed: marked \"needs human review\" and queued for legal"),
+    "lf_verify9": ("ตัวตรวจซ้ำ (โค้ด + ตรวจหัวข้อด้วย AI)", "verifier (code + AI topic check)"),
+    "lf_back9": ("ไม่ผ่าน → ส่งกลับพร้อมเหตุผล (ไม่เกิน 4 ครั้ง)", "not passed → sent back with a reason (max 4)"),
+    "lf_harness9": ("ระบบคุมทุกขั้น: งบ 14–20 ขั้นต่อกฎ ตามจำนวนส่วนที่ต้องอ่าน · เนื้อสัญญาเป็นข้อมูล ไม่ใช่คำสั่ง · ค้นซ้ำหรือไม่มีข้อใหม่ → เตือน · คำตอบยาวเกินถูกตัด",
+                    "Harness on every step: 14–20 steps per rule, depending on how many passages must be read · contract text is data, not instructions · repeated or empty searches → warned · runaway answers cut"),
+    "v_c2f": ("ตัวตรวจซ้ำ: ส่งกลับ (เกณฑ์ 2) · การอ่านรอบแรกพบข้อเรื่องนี้ในส่วน {ids} แต่ AI ตอบว่าไม่มี · ให้ทบทวนอีกครั้ง",
+              "Verifier: sent back (criterion 2) · the first pass found a clause on this topic in {ids} but the AI says there is none · reconsider"),
+    "v_c4": ("ตัวตรวจซ้ำ: ส่งกลับ (เกณฑ์ 4) · AI ตอบว่าไม่มีข้อนี้ แต่ยังอ้างข้อความจากสัญญา · ให้ตัดสินข้อความนั้น หรือเอาข้อความอ้างออก",
+             "Verifier: sent back (criterion 4) · the AI says there is no clause but still quotes the contract · judge that clause or remove the quote"),
+    "v_c5": ("ตัวตรวจซ้ำ: ส่งกลับ (เกณฑ์ 5) · การตรวจหัวข้อแยกบอกว่าข้อความที่อ้างไม่ใช่ข้อเรื่องนี้ · ให้อ้างข้อที่ตรงหัวข้อ หรือสรุปว่าไม่มี",
+             "Verifier: sent back (criterion 5) · the separate topic check says the quote is not a clause on this topic · quote the right clause or conclude there is none"),
+    "tj_topic": ("ตรวจหัวข้อ (AI)", "topic check (AI)"), "tj_yes": ("ใช่ข้อเรื่องนี้", "on topic"), "tj_no": ("ไม่ใช่ข้อเรื่องนี้", "not on topic"),
     "v_sent": ("ข้อความที่ส่งให้ AI: {f}", "Message sent to the AI: {f}"),
     "log": ("Log ทุก AI call (tokens / เวลา)", "Log of every AI call (tokens / time)"),
     "pm_auto": ("อัตโนมัติ: AI ระบุประเภทสัญญา แล้วใช้นโยบายของประเภทนั้น", "Automatic: AI finds the contract type, then uses that type's policy"),
@@ -674,6 +701,13 @@ def verifier_reason(v: dict) -> str:
     """Plain-language reason for a send-back, naming which of the verifier's 2 criteria failed.
     The raw feedback is English because it is written for the AI; it is shown separately."""
     fb = v.get("feedback") or ""
+    if fb.startswith("A first pass"):
+        ids = re.search(r"\[([^\]]*)\]", fb)
+        return t("v_c2f", ids=ids.group(1).replace("'", "").replace('"', "") if ids else "")
+    if fb.startswith("MISSING means"):
+        return t("v_c4")
+    if fb.startswith("An independent check"):
+        return t("v_c5")
     if fb.startswith("Before concluding"):
         ids = re.search(r"\[([^\]]*)\]", fb)
         return t("v_c2", ids=ids.group(1).replace("'", "").replace('"', "") if ids else "")
@@ -1838,6 +1872,22 @@ TJ_CSS = """<style>
 </style>"""
 
 
+def v9_verifier() -> bool:
+    """The trace tab explains checks 3-5 only when the release runs them (V9=0 shows the V5 + H wording)."""
+    return config.V9_TOPIC_FLAG and config.V9_CONSISTENCY and config.V9_TOPIC_CHECK
+
+
+def criterion_of(fb: str) -> str:
+    """Which verifier criterion a send-back message belongs to (messages are English, written for the AI)."""
+    if fb.startswith(("Before concluding", "A first pass")):
+        return "2"
+    if fb.startswith("MISSING means"):
+        return "4"
+    if fb.startswith("An independent check"):
+        return "5"
+    return "1"
+
+
 def trajectory_html(path: list[dict]) -> str:
     """One chip per step, in order; the verifier's verdict sits on the submission it judged."""
     chips = []
@@ -1859,19 +1909,24 @@ def trajectory_html(path: list[dict]) -> str:
                 sc = f" · {e['score']:.0f}/100" if e.get("score") else ""
                 chips.append(f"<span class='c pass'>📤 {arg} ✓<small>{t('tj_pass')}{sc}</small></span>")
             elif ev == "sent_back":
-                crit = "2" if str(e.get("feedback", "")).startswith("Before concluding") else "1"
+                crit = criterion_of(str(e.get("feedback", "")))
                 chips.append(f"<span class='c back'>📤 {arg} ✕<small>{t('tj_back')} · {'เกณฑ์' if st.session_state.lang == 'th' else 'criterion'} {crit}</small></span>")
             else:
                 chips.append(f"<span class='c invalid'>📤 ✕<small>{t('tj_invalid')}</small></span>")
+        elif tool == "topic_check":
+            yes = e.get("arg") == "yes"
+            chips.append(f"<span class='c {'pass' if yes else 'back'}'>🔎 {t('tj_topic')}"
+                         f"<small>{t('tj_yes') if yes else t('tj_no')}</small></span>")
     return TJ_CSS + "<div class='tj'>" + "<span class='a'>→</span>".join(chips) + "</div>"
 
 
 def loop_flow_html() -> str:
     return (TJ_CSS + "<div class='cc-card' style='margin-bottom:10px'><div class='lf'>"
             f"<span class='s'>🔍 {t('lf_search')}</span>→<span class='s'>📖 {t('lf_read')}</span>→"
-            f"<span class='s'>📤 {t('lf_submit')}</span>→<span class='s code'>{t('lf_verify')}</span>→"
+            f"<span class='s'>📤 {t('lf_submit')}</span>→<span class='s code'>{t('lf_verify9' if v9_verifier() else 'lf_verify')}</span>→"
             f"<span class='s ok'>✓ {t('lf_report')}</span></div>"
-            f"<div class='lf-back'>↺ {t('lf_back')}</div><div class='lf-h'>{t('lf_harness')}</div></div>")
+            f"<div class='lf-back'>↺ {t('lf_back9' if v9_verifier() else 'lf_back')}</div>"
+            f"<div class='lf-h'>{t('lf_harness9' if v9_verifier() else 'lf_harness')}</div></div>")
 
 
 if view == "trace":
@@ -1881,11 +1936,14 @@ if view == "trace":
         recs = res["records"]
         llm = [x for x in recs if x["type"] == "llm"]
         st.html(loop_flow_html())
-        st.html(f"<div class='cc-card' style='margin-bottom:10px'><div class='cc-label'>{t('vx_title')}</div>"
+        v9 = v9_verifier()
+        crit = [("vx_1", "vx_1d"), ("vx_2", "vx_2d9" if v9 else "vx_2d")]
+        if v9:
+            crit += [("vx_3", "vx_3d"), ("vx_4", "vx_4d"), ("vx_5", "vx_5d")]
+        st.html(f"<div class='cc-card' style='margin-bottom:10px'><div class='cc-label'>{t('vx_title9' if v9 else 'vx_title')}</div>"
                 f"<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:8px'>"
-                f"<div><b>{t('vx_1')}</b><div class='cc-muted'>{t('vx_1d')}</div></div>"
-                f"<div><b>{t('vx_2')}</b><div class='cc-muted'>{t('vx_2d')}</div></div></div>"
-                f"<div class='cc-muted' style='margin-top:8px'>{t('vx_fail')}</div></div>")
+                + "".join(f"<div><b>{t(h)}</b><div class='cc-muted'>{t(d)}</div></div>" for h, d in crit) + "</div>"
+                f"<div class='cc-muted' style='margin-top:8px'>{t('vx_fail9' if v9 else 'vx_fail')}</div></div>")
         m = st.columns(4)
         m[0].metric(t("m_calls"), len(llm))
         m[1].metric(t("m_wait"), f"{sum(x['sec'] for x in llm):.0f} {t('seconds')}")
