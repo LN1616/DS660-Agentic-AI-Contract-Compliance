@@ -41,6 +41,15 @@ def fresh_set(n: int = 30) -> list[str]:
     return pool.sample(n=min(n, len(pool)), random_state=42).contract.tolist()
 
 
+def last_set() -> list[str]:
+    """Third test set: EVERY remaining eligible contract never used before (first test set, fresh set, dev, long)."""
+    from eval.holdout import eligible
+    used = (set(pd.read_csv(config.ROOT / "outputs" / "holdout" / "selection.csv").contract) | set(fresh_set())
+            | set(DEV_SET) | set(longest(10)))
+    pool = eligible()
+    return sorted(pool[~pool.contract.isin(used)].contract)
+
+
 def contracts() -> list[tuple[str, str]]:
     """(set, CUAD filename) for the chosen sets, in a fixed order."""
     out = []
@@ -53,6 +62,8 @@ def contracts() -> list[tuple[str, str]]:
             out += [("long", f) for f in longest(4)]
         elif s == "fresh":
             out += [("fresh", f) for f in fresh_set()]
+        elif s == "last":
+            out += [("last", f) for f in last_set()]
     return out
 
 
