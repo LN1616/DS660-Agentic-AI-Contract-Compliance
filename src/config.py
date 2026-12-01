@@ -45,7 +45,9 @@ V7_MISSING_PROMPT = os.getenv("V7_MISSING_PROMPT") == "1"
 #                 each rule gets its topic definition (CUAD's published category definitions)
 #   V8_ENFORCE    code-enforced reading: every candidate must be read before "no clause" is accepted, and a
 #                 "no clause" answer that contradicts the first pass is sent back once
-_V9 = os.getenv("V9") == "1"   # V9 builds on V8: V9=1 also turns every V8 part on
+# RELEASE = V9 (on by default since 1 Dec 2026, after the evaluation on the last unseen test set:
+# docs/EVALUATION_PROTOCOL_V9.md). V9=0 switches V9 and V8 off = the earlier release V5 + H; V9=0 V8=1 gives V8.
+_V9 = os.getenv("V9", "1") == "1"   # V9 builds on V8: V9 also turns every V8 part on
 _V8 = os.getenv("V8") == "1" or _V9
 V8_TYPES = _V8 or os.getenv("V8_TYPES") == "1"
 V8_CANDIDATES = _V8 or os.getenv("V8_CANDIDATES") == "1"
@@ -54,7 +56,7 @@ V8_ENFORCE = _V8 or os.getenv("V8_ENFORCE") == "1"
 MAX_CANDIDATES = int(os.getenv("MAX_CANDIDATES", "6"))  # per rule, from the first pass
 
 # V9 (1 Dec 2026), built from V8's measured false claims (eval/diagnose_false_claims.py): the agent quoted OTHER
-# clauses as evidence that the topic clause is absent. Off by default until measured on unseen contracts.
+# clauses as evidence that the topic clause is absent. On by default (release V9).
 #   V9_TOPIC_FLAG   required field clause_on_topic; false -> the code clears the quote and uses the rule's no-clause status
 #   V9_CONSISTENCY  MISSING together with a quote is a contradiction -> sent back once
 #   V9_TOPIC_CHECK  one short call per found clause: is the quoted text itself a clause on the topic? no -> sent back once

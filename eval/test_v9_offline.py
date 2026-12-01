@@ -15,7 +15,7 @@ from eval.test_v8_offline import FNAME, FakeModels
 
 
 def fresh(v9: bool):
-    os.environ["V9"] = "1" if v9 else ""
+    os.environ["V9"] = "1" if v9 else "0"
     os.environ["V8"] = ""
     from src import config, schemas, criteria, agent
     for mod in (config, schemas, criteria, agent):

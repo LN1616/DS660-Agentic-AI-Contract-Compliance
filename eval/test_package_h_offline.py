@@ -9,6 +9,8 @@
 6. Cross-check: an unparseable (cut) answer gives no notes instead of a crash.
 Usage:  python -m eval.test_package_h_offline
 """
+import os
+os.environ["V9"] = "0"  # these tests check the V5 + H harness
 import json
 from types import SimpleNamespace
 

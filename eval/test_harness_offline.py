@@ -3,6 +3,8 @@
 Script: search -> submit a made-up quote (verifier must reject) -> read -> submit the real quote (accepted).
 Usage:  python -m eval.test_harness_offline
 """
+import os
+os.environ["V9"] = "0"  # these tests check the V5 + H harness
 from types import SimpleNamespace
 
 from google.genai import types

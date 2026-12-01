@@ -98,23 +98,70 @@ Pick a CUAD sample or upload a PDF, choose the policy rules, choose Agent or Bas
 
 On Windows, if `pip install streamlit` fails with "filename too long", create the virtual environment in a short path (for example `D:\venvs\cca`).
 
-## Release: which harness runs
+## Release: V9
 
-The app runs the **V5 harness** plus the package-H checks. After every version was measured 3 times on the same
-tests, V6 and V7 were no more accurate than V5 and cost more, so their features stay in the code behind switches
-that are off by default (set to `1` in `.env` to turn on):
+The app runs **V9** (since 1 Dec 2026). V9 = the V5 harness and package H, plus:
 
-| Switch | Turns on | Measured (3 runs) |
+| Part | What it does | Switch |
 |---|---|---|
-| `V6_TOOLS` | `follow_reference`, `lookup_definition`, search page 2 | short set 22.3/24 vs V5 21.0 (within spread), 0.86 vs 0.68 baht per contract |
-| `CROSS_CHECK` | one extra call that lists contradictions between findings | caught 9/10 planted contradictions on saved reports |
-| `V7_MISSING_PROMPT` | stricter wording of when a clause counts as MISSING | 21.3/24, fixed one long-contract cell and broke one short-contract cell |
+| Open contract-type detection | the model names the type in its own words and lists 1–3 library types; a title that names types decides them; a mixed contract gets each type's rules | `V8_TYPES` |
+| First pass | one call over the whole contract points at candidate passages for every rule | `V8_CANDIDATES` |
+| Locate, then judge | each rule gets its topic definition (CUAD's published category definitions, `data/rule_topics.yaml`); a clause on the topic that fails the policy is judged, not called missing | `V8_LOCATE` |
+| Enforced reading | "no clause" is accepted only after every candidate passage is read | `V8_ENFORCE` |
+| clause_on_topic | the finding states whether the quote is itself a clause on the topic; if not, the code clears the quote and uses the rule's no-clause status | `V9_TOPIC_FLAG` |
+| Consistency | MISSING together with a quote is sent back | `V9_CONSISTENCY` |
+| Topic check | one short independent call per found clause: is the quoted text itself a clause on the topic? | `V9_TOPIC_CHECK` |
 
-Prompt and model-call design (zero-shot, structured output, hallucination checks, model-call settings): [docs/PROMPT_DESIGN.md](docs/PROMPT_DESIGN.md).
+`V9=0` in `.env` switches all of these off (= the earlier release V5 + H); `V9=0` with `V8=1` gives V8.
+The V6 and V7 features (`V6_TOOLS`, `CROSS_CHECK`, `V7_MISSING_PROMPT`) stay off: measured no more accurate, more expensive.
 
-## Results (3 runs per version, gemini-3.5-flash-lite)
+Prompt and model-call design: [docs/PROMPT_DESIGN.md](docs/PROMPT_DESIGN.md).
 
-| | Single call (SC2) | Agent (V5, release) |
+## Final evaluation (real pipeline, CUAD, 3 runs per system)
+
+The app's own pipeline (type detection → library rules → review) on CUAD contracts, Gemini gemini-3.5-flash-lite,
+3 independent runs per contract and system. Scored only by code against CUAD `master_clauses.csv`: a rule mapped to one
+CUAD column (`eval/cuad_rule_map.yaml`, fixed before any run) is "found" when the system quotes a clause, and CUAD
+"present" when its annotators marked text. Every protocol was written before its run
+([V5 + H](docs/EVALUATION_PROTOCOL.md), [V8](docs/EVALUATION_PROTOCOL_V8.md), [V9](docs/EVALUATION_PROTOCOL_V9.md)).
+Each test set was unseen by the versions tested on it; the sets are never pooled.
+
+**Last test set: every remaining eligible contract (33), never used before by any version — all four systems on the same contracts.**
+
+| System | Clause found / absent matches CUAD (mean of 3 runs) | Recall | Precision | Quote in PDF | Same in 3 runs | Baht · seconds per contract |
+|---|---|---|---|---|---|---|
+| V9 agent | **87.3%** (86%–88%, CI 81%–93%) | 91% | 80% | 100% | 94% | 1.72 · 61 s |
+| V8 agent | **82.3%** (81%–84%, CI 75%–89%) | 90% | 73% | 96% | 88% | 1.49 · 55 s |
+| V5 + H agent | **83.3%** (82%–84%, CI 77%–89%) | 77% | 83% | 99% | 91% | 1.18 · 53 s |
+| single call | **76.5%** (74%–78%, CI 70%–83%) | 90% | 66% | 93% | 88% | 0.22 · 12 s |
+
+Exact McNemar on the same cells: V9 vs single call p < 0.001 · V9 vs V8 p = 0.15 ·
+V9 vs V5 + H p = 0.66. V9 is significantly better than the single call; its lead over the other
+agents is not significant on 33 contracts.
+
+**Second test set (30 contracts, unseen by V8; V9 was designed from these results).**
+
+| System | Clause found / absent matches CUAD (mean of 3 runs) | Recall | Precision | Quote in PDF | Same in 3 runs | Baht · seconds per contract |
+|---|---|---|---|---|---|---|
+| V8 agent | **80.1%** (79%–82%, CI 74%–86%) | 90% | 67% | 95% | 85% | 1.70 · 61 s |
+| V5 + H agent | **78.1%** (75%–80%, CI 72%–84%) | 62% | 73% | 97% | 87% | 1.24 · 56 s |
+| single call | **77.6%** (77%–78%, CI 72%–83%) | 93% | 63% | 97% | 90% | 0.22 · 12 s |
+
+**First test set (30 contracts, unseen by V5 + H; V8 was designed from these results).**
+
+| System | Clause found / absent matches CUAD (mean of 3 runs) | Recall | Precision | Quote in PDF | Same in 3 runs | Baht · seconds per contract |
+|---|---|---|---|---|---|---|
+| V5 + H agent | **82.4%** (81%–84%, CI 77%–88%) | 70% | 82% | 100% | 87% | 1.28 · 56 s |
+| single call | **83.1%** (82%–84%, CI 78%–88%) | 96% | 71% | 95% | 91% | 0.25 · 12 s |
+
+Recall = clauses CUAD marks that the system found; precision = clauses the system found that CUAD marks. Not measured:
+whether a found clause complies with the company policy (CUAD has no such label), so those verdicts still need a person.
+Reproduce: `python -m eval.final_score --check`, `python -m eval.v8_score --check`, `python -m eval.v9_score --check`
+recompute every number above from the saved system outputs. The V5 + H runs need `V9=0` now that V9 is the default.
+
+## Development history (fixed rule file, 6 short and 4 long contracts)
+
+| | Single call (SC2) | Agent (V5) |
 |---|---|---|
 | Clause present / absent correct, 6 short CUAD contracts (of 24) | 21.0 (21–21) | 21.0 (20–22) |
 | Same, 4 long CUAD contracts, 75–154 pages (of 16) | 10.7 (10–11) | 9.7 (9–10)¹ |

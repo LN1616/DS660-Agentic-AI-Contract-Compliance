@@ -9,6 +9,8 @@
    a passage whose full text was removed can be read again.
 Usage:  python -m eval.test_failure_offline
 """
+import os
+os.environ["V9"] = "0"  # these tests check the V5 + H harness
 import random
 import shutil
 from types import SimpleNamespace

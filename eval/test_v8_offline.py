@@ -20,6 +20,7 @@ FNAME = "FUSIONPHARMACEUTICALSINC_06_05_2020-EX-10.17-Supply Agreement - FUSION.
 
 def fresh(v8: bool):
     os.environ["V8"] = "1" if v8 else ""
+    os.environ["V9"] = "0"  # V8 alone (V9 would switch V8 on as well)
     from src import config
     importlib.reload(config)
     from src import criteria, agent

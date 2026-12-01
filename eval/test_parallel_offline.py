@@ -4,6 +4,8 @@ Checks: same findings as one-after-another, in rule order · every callback runs
 each rule's "read before MISSING" record is its own · wall time close to the slowest rule, not the sum.
 Usage:  python -m eval.test_parallel_offline
 """
+import os
+os.environ["V9"] = "0"  # these tests check the V5 + H harness
 import threading
 import time
 from types import SimpleNamespace

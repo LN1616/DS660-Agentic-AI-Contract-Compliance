@@ -9,6 +9,8 @@
    (page 2), so the fake model finds it only through page 2.
 Usage:  python -m eval.test_v6_offline
 """
+import os
+os.environ["V9"] = "0"  # these tests check the V5 + H harness
 import sys
 from pathlib import Path
 from types import SimpleNamespace
